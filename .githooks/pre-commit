@@ -1,0 +1,20 @@
+#!/bin/sh
+# Pre-commit hook: cegah data sensitif (folder private/ atau file *.csv) masuk ke Git.
+
+blocked_files=$(git diff --cached --name-only --diff-filter=ACMR | grep -Ei '(^private/|\.csv$)')
+
+if [ -n "$blocked_files" ]; then
+  echo ""
+  echo "============================================================"
+  echo "  [DIBLOKIR] File sensitif terdeteksi di staging Git!"
+  echo "============================================================"
+  echo "$blocked_files" | sed 's/^/  - /'
+  echo ""
+  echo "File di dalam private/ dan file *.csv TIDAK BOLEH di-commit."
+  echo "Hapus dari staging dengan: git reset HEAD <nama-file>"
+  echo "============================================================"
+  echo ""
+  exit 1
+fi
+
+exit 0
