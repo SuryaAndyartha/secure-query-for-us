@@ -1,8 +1,15 @@
 {
+  "compilerOptions": {
+    "lib": ["deno.window", "dom", "dom.iterable"]
+  },
   "tasks": {
-    "dev": "deno run --watch --allow-net main.ts"
+    "test": "deno test",
+    "generate": "deno run --allow-read=private,site --allow-write=private,site/data generator/generate.ts",
+    "build": "deno bundle --platform=browser site/app.ts -o site/app.js",
+    "serve": "deno run --allow-net --allow-read=site jsr:@std/http/file-server site/"
   },
   "imports": {
-    "@std/assert": "jsr:@std/assert@1"
+    "@std/assert": "jsr:@std/assert@1",
+    "@std/csv": "jsr:@std/csv@1"
   }
 }
