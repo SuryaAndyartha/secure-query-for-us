@@ -245,6 +245,13 @@ loginForm.addEventListener("submit", async (event: Event) => {
     return;
   }
 
+  if (!globalThis.crypto?.subtle) {
+    showLoginError(
+      "WebCrypto tidak aktif di alamat ini. Buka melalui HTTPS atau http://localhost:8000.",
+    );
+    return;
+  }
+
   setLoading(true);
   try {
     const id = await fileId(nrp, token);
