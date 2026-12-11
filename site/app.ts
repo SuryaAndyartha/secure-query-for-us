@@ -276,7 +276,12 @@ loginForm.addEventListener("submit", async (event: Event) => {
     cachedSchemaSql = schemaSql;
     cachedStudentDml = studentDml;
 
-    await initDatabase(schemaSql, studentDml, true);
+    try {
+      await initDatabase(schemaSql, studentDml, true);
+    } catch (dbErr) {
+      console.error("Gagal menginisialisasi SQLite:", dbErr);
+      throw new Error("DB_INIT_FAILED");
+    }
 
     loginSection.hidden = true;
     workspaceSection.hidden = false;
@@ -285,6 +290,8 @@ loginForm.addEventListener("submit", async (event: Event) => {
   } catch (err) {
     if (err instanceof Error && err.message === "SCHEMA_FAILED") {
       showLoginError("Gagal memuat skema database.");
+    } else if (err instanceof Error && err.message === "DB_INIT_FAILED") {
+      showLoginError("Gagal memuat database. Cek konsol browser untuk detailnya.");
     } else {
       showLoginError(GENERIC_AUTH_ERROR);
     }

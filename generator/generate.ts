@@ -4,7 +4,7 @@ import { encrypt, fileId, generateToken, normalizeNrp } from "./crypto.ts";
 const INPUT_CSV = "private/nilai.csv";
 const TOKENS_CSV = "private/tokens.csv";
 const OUTPUT_DIR = "site/data";
-const DEFAULT_ASDOS_ID = 1;
+const DEFAULT_ASDOS_ID = 2;
 const SOAL_COUNT = 10;
 
 export interface NilaiRow {

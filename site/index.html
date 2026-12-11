@@ -25,7 +25,7 @@
           <input
             id="nrp-input"
             type="text"
-            placeholder="5025231001"
+            placeholder="5025271001"
             required
           />
         </div>
@@ -133,7 +133,7 @@ ORDER BY name;</textarea>
           Nilai akhir dihitung dari rata-rata berbobot: <code>SUM(penilaian.skor * soal.bobot) / SUM(soal.bobot)</code>.
         </li>
         <li data-hint-step="3" hidden>
-          Gunakan <code>GROUP BY</code> pada kolom identitas (<code>mahasiswa.nrp</code>, <code>mahasiswa.nama</code>, <code>evaluasi.penjelasan</code>) agar hasilnya ringkas menjadi 1 baris.
+          Gunakan <code>WHERE</code> untuk menyaring NRP-mu sendiri, lalu <code>GROUP BY</code> pada kolom identitas (<code>mahasiswa.nrp</code>, <code>mahasiswa.nama</code>, <code>evaluasi.penjelasan</code>) agar hasilnya ringkas menjadi 1 baris.
         </li>
       </ol>
       <div class="dialog-actions">
