@@ -97,6 +97,7 @@
           <textarea id="sql-input" spellcheck="false">SELECT name AS nama_tabel
 FROM sqlite_master
 WHERE type = 'table'
+  AND name NOT LIKE 'sqlite_%'
 ORDER BY name;</textarea>
         </div>
 

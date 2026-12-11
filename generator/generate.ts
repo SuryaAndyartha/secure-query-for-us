@@ -15,12 +15,12 @@ export interface NilaiRow {
   penjelasan: string;
 }
 
-interface TokenRecord {
+type TokenRecord = {
   nrp: string;
   nama: string;
   token: string;
   file: string;
-}
+};
 
 /**
  * Meng-escape string untuk literal SQL SQLite agar aman terhadap tanda kutip tunggal
