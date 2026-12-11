@@ -89,6 +89,7 @@
           <div class="panel-header">
             <label for="sql-input" class="panel-title">Query SQL</label>
             <div class="editor-actions">
+              <button id="hint-btn" type="button" class="btn-ghost">Hint</button>
               <button id="clear-btn" type="button" class="btn-ghost">Bersihkan</button>
               <button id="run-btn" type="button" class="btn-primary">Jalankan</button>
             </div>
@@ -109,6 +110,38 @@ ORDER BY name;</textarea>
       </div>
     </div>
   </section>
+
+  <!-- Dialog Hint -->
+  <dialog id="hint-dialog" class="hint-dialog">
+    <div id="hint-confirm-view">
+      <h2 class="dialog-title">Hint</h2>
+      <p class="dialog-text">Yakin mau pakai hint? Nilainya -10 ya</p>
+      <div class="dialog-actions">
+        <button id="hint-cancel-btn" type="button" class="btn-secondary">Gak jadi</button>
+        <button id="hint-confirm-btn" type="button" class="btn-primary">Yakin</button>
+      </div>
+    </div>
+
+    <div id="hint-content-view" hidden>
+      <h2 class="dialog-title">Hint</h2>
+      <p class="hint-joke">Becanda ges, ga dikurangin nilainya</p>
+      <ol id="hint-list" class="hint-list">
+        <li data-hint-step="1" hidden>
+          Untuk melihat identitas, nilai akhir, dan penjelasan sekaligus, gabungkan (<code>JOIN</code>) tabel <code>mahasiswa</code>, <code>penilaian</code>, <code>soal</code>, dan <code>evaluasi</code>.
+        </li>
+        <li data-hint-step="2" hidden>
+          Nilai akhir dihitung dari rata-rata berbobot: <code>SUM(penilaian.skor * soal.bobot) / SUM(soal.bobot)</code>.
+        </li>
+        <li data-hint-step="3" hidden>
+          Gunakan <code>GROUP BY</code> pada kolom identitas (<code>mahasiswa.nrp</code>, <code>mahasiswa.nama</code>, <code>evaluasi.penjelasan</code>) agar hasilnya ringkas menjadi 1 baris.
+        </li>
+      </ol>
+      <div class="dialog-actions">
+        <button id="hint-next-btn" type="button" class="btn-ghost">Hint berikutnya</button>
+        <button id="hint-close-btn" type="button" class="btn-primary">Tutup</button>
+      </div>
+    </div>
+  </dialog>
 
   <script
     src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"

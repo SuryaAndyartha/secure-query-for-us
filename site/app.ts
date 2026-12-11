@@ -28,6 +28,7 @@ const loginBtn = document.getElementById("login-btn") as HTMLButtonElement;
 const loginError = document.getElementById("login-error") as HTMLElement;
 
 const sqlInput = document.getElementById("sql-input") as HTMLTextAreaElement;
+const hintBtn = document.getElementById("hint-btn") as HTMLButtonElement;
 const runBtn = document.getElementById("run-btn") as HTMLButtonElement;
 const clearBtn = document.getElementById("clear-btn") as HTMLButtonElement;
 const resetDbBtn = document.getElementById("reset-db-btn") as HTMLButtonElement;
@@ -37,6 +38,17 @@ const zoomInBtn = document.getElementById("pdm-zoom-in") as HTMLButtonElement;
 const zoomOutBtn = document.getElementById("pdm-zoom-out") as HTMLButtonElement;
 const zoomResetBtn = document.getElementById("pdm-zoom-reset") as HTMLButtonElement;
 
+const hintDialog = document.getElementById("hint-dialog") as HTMLDialogElement;
+const hintConfirmView = document.getElementById("hint-confirm-view") as HTMLElement;
+const hintContentView = document.getElementById("hint-content-view") as HTMLElement;
+const hintCancelBtn = document.getElementById("hint-cancel-btn") as HTMLButtonElement;
+const hintConfirmBtn = document.getElementById("hint-confirm-btn") as HTMLButtonElement;
+const hintNextBtn = document.getElementById("hint-next-btn") as HTMLButtonElement;
+const hintCloseBtn = document.getElementById("hint-close-btn") as HTMLButtonElement;
+const hintItems = Array.from(
+  document.querySelectorAll<HTMLLIElement>("#hint-list li[data-hint-step]"),
+);
+
 const queryStatus = document.getElementById("query-status") as HTMLElement;
 const resultContainer = document.getElementById("result-container") as HTMLElement;
 
@@ -44,6 +56,7 @@ let sqlPromise: Promise<SqlJsStatic> | null = null;
 let activeDb: SqlJsDatabase | null = null;
 let cachedSchemaSql: string | null = null;
 let cachedStudentDml: string | null = null;
+let unlockedHintStep = 0;
 
 function insertIntoSqlEditor(snippet: string): void {
   const start = sqlInput.selectionStart ?? sqlInput.value.length;
@@ -187,6 +200,18 @@ function runQuery(): void {
   }
 }
 
+function updateHintDialogView(): void {
+  const showConfirm = unlockedHintStep === 0;
+  hintConfirmView.hidden = !showConfirm;
+  hintContentView.hidden = showConfirm;
+
+  hintItems.forEach((item, idx) => {
+    item.hidden = idx + 1 > unlockedHintStep;
+  });
+
+  hintNextBtn.hidden = unlockedHintStep >= hintItems.length;
+}
+
 function lockWorkspace(): void {
   if (activeDb) {
     activeDb.close();
@@ -194,6 +219,10 @@ function lockWorkspace(): void {
   }
   cachedSchemaSql = null;
   cachedStudentDml = null;
+  unlockedHintStep = 0;
+  if (hintDialog.open) {
+    hintDialog.close();
+  }
   pdmViewer.clear();
   resultContainer.replaceChildren();
   queryStatus.textContent = "";
@@ -265,6 +294,31 @@ loginForm.addEventListener("submit", async (event: Event) => {
 });
 
 runBtn.addEventListener("click", runQuery);
+
+hintBtn.addEventListener("click", () => {
+  updateHintDialogView();
+  hintDialog.showModal();
+});
+
+hintCancelBtn.addEventListener("click", () => {
+  hintDialog.close();
+});
+
+hintConfirmBtn.addEventListener("click", () => {
+  unlockedHintStep = 1;
+  updateHintDialogView();
+});
+
+hintNextBtn.addEventListener("click", () => {
+  if (unlockedHintStep < hintItems.length) {
+    unlockedHintStep++;
+    updateHintDialogView();
+  }
+});
+
+hintCloseBtn.addEventListener("click", () => {
+  hintDialog.close();
+});
 
 clearBtn.addEventListener("click", () => {
   sqlInput.value = "";

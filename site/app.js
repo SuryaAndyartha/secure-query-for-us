@@ -848,6 +848,7 @@ var tokenInput = document.getElementById("token-input");
 var loginBtn = document.getElementById("login-btn");
 var loginError = document.getElementById("login-error");
 var sqlInput = document.getElementById("sql-input");
+var hintBtn = document.getElementById("hint-btn");
 var runBtn = document.getElementById("run-btn");
 var clearBtn = document.getElementById("clear-btn");
 var resetDbBtn = document.getElementById("reset-db-btn");
@@ -856,12 +857,21 @@ var logoutBtn = document.getElementById("logout-btn");
 var zoomInBtn = document.getElementById("pdm-zoom-in");
 var zoomOutBtn = document.getElementById("pdm-zoom-out");
 var zoomResetBtn = document.getElementById("pdm-zoom-reset");
+var hintDialog = document.getElementById("hint-dialog");
+var hintConfirmView = document.getElementById("hint-confirm-view");
+var hintContentView = document.getElementById("hint-content-view");
+var hintCancelBtn = document.getElementById("hint-cancel-btn");
+var hintConfirmBtn = document.getElementById("hint-confirm-btn");
+var hintNextBtn = document.getElementById("hint-next-btn");
+var hintCloseBtn = document.getElementById("hint-close-btn");
+var hintItems = Array.from(document.querySelectorAll("#hint-list li[data-hint-step]"));
 var queryStatus = document.getElementById("query-status");
 var resultContainer = document.getElementById("result-container");
 var sqlPromise = null;
 var activeDb = null;
 var cachedSchemaSql = null;
 var cachedStudentDml = null;
+var unlockedHintStep = 0;
 function insertIntoSqlEditor(snippet) {
   const start = sqlInput.selectionStart ?? sqlInput.value.length;
   const end = sqlInput.selectionEnd ?? sqlInput.value.length;
@@ -978,6 +988,15 @@ function runQuery() {
     queryStatus.className = "status-error";
   }
 }
+function updateHintDialogView() {
+  const showConfirm = unlockedHintStep === 0;
+  hintConfirmView.hidden = !showConfirm;
+  hintContentView.hidden = showConfirm;
+  hintItems.forEach((item, idx) => {
+    item.hidden = idx + 1 > unlockedHintStep;
+  });
+  hintNextBtn.hidden = unlockedHintStep >= hintItems.length;
+}
 function lockWorkspace() {
   if (activeDb) {
     activeDb.close();
@@ -985,6 +1004,10 @@ function lockWorkspace() {
   }
   cachedSchemaSql = null;
   cachedStudentDml = null;
+  unlockedHintStep = 0;
+  if (hintDialog.open) {
+    hintDialog.close();
+  }
   pdmViewer.clear();
   resultContainer.replaceChildren();
   queryStatus.textContent = "";
@@ -1048,6 +1071,26 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 runBtn.addEventListener("click", runQuery);
+hintBtn.addEventListener("click", () => {
+  updateHintDialogView();
+  hintDialog.showModal();
+});
+hintCancelBtn.addEventListener("click", () => {
+  hintDialog.close();
+});
+hintConfirmBtn.addEventListener("click", () => {
+  unlockedHintStep = 1;
+  updateHintDialogView();
+});
+hintNextBtn.addEventListener("click", () => {
+  if (unlockedHintStep < hintItems.length) {
+    unlockedHintStep++;
+    updateHintDialogView();
+  }
+});
+hintCloseBtn.addEventListener("click", () => {
+  hintDialog.close();
+});
 clearBtn.addEventListener("click", () => {
   sqlInput.value = "";
   resultContainer.replaceChildren();

@@ -541,6 +541,73 @@ tr:last-child td {
   font-style: italic;
 }
 
+/* ==================== HINT DIALOG ==================== */
+
+.hint-dialog {
+  width: min(460px, calc(100vw - 2rem));
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.hint-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+}
+
+.dialog-text {
+  margin: 0 0 1.25rem;
+  font-size: 0.94rem;
+  color: var(--text);
+}
+
+.hint-joke {
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.hint-list {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.hint-list li {
+  margin-bottom: 0.6rem;
+}
+
+.hint-list li:last-child {
+  margin-bottom: 0;
+}
+
+.hint-list code {
+  font-family: var(--font-mono);
+  font-size: 0.83rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.08rem 0.3rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 /* ==================== RESPONSIVE ==================== */
 
 @media (max-width: 900px) {
