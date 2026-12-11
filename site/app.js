@@ -867,10 +867,19 @@ var hintCloseBtn = document.getElementById("hint-close-btn");
 var hintItems = Array.from(document.querySelectorAll("#hint-list li[data-hint-step]"));
 var queryStatus = document.getElementById("query-status");
 var resultContainer = document.getElementById("result-container");
+var goalIdentityPill = document.getElementById("goal-identity");
+var goalScorePill = document.getElementById("goal-score");
+var goalExplanationPill = document.getElementById("goal-explanation");
+var goalSingleRowPill = document.getElementById("goal-single-row");
+var goalFeedback = document.getElementById("goal-feedback");
+var personalNote = document.getElementById("personal-note");
+var personalNoteCloseBtn = document.getElementById("personal-note-close");
 var sqlPromise = null;
 var activeDb = null;
 var cachedSchemaSql = null;
 var cachedStudentDml = null;
+var activeNrp = null;
+var studentTarget = null;
 var unlockedHintStep = 0;
 function insertIntoSqlEditor(snippet) {
   const start = sqlInput.selectionStart ?? sqlInput.value.length;
@@ -910,7 +919,115 @@ function setLoading(loading) {
   tokenInput.disabled = loading;
   loginBtn.textContent = loading ? "Membuka..." : "Buka";
 }
-async function initDatabase(schemaSql, studentDml, resetPdm = true) {
+function computeStudentTarget(db, nrp) {
+  const safeNrp = nrp.replaceAll("'", "''");
+  const res = db.exec(`
+    SELECT
+      m.nrp,
+      m.nama,
+      SUM(p.skor * s.bobot) / SUM(s.bobot) AS nilai_akhir,
+      e.penjelasan
+    FROM mahasiswa m
+    JOIN penilaian p ON m.nrp = p.nrp
+    JOIN soal s ON p.id_soal = s.id_soal
+    JOIN evaluasi e ON m.nrp = e.nrp
+    WHERE m.nrp = '${safeNrp}'
+    GROUP BY m.nrp, m.nama, e.penjelasan;
+  `);
+  const row = res[0]?.values?.[0];
+  if (!row) return null;
+  return {
+    nrp: String(row[0] ?? "").trim(),
+    nama: String(row[1] ?? "").trim(),
+    nilaiAkhir: Number(row[2]),
+    penjelasan: String(row[3] ?? "").trim()
+  };
+}
+function resetGoalUi(hidePersonalNote = true) {
+  goalIdentityPill.classList.remove("is-done");
+  goalScorePill.classList.remove("is-done");
+  goalExplanationPill.classList.remove("is-done");
+  goalSingleRowPill.classList.remove("is-done");
+  goalFeedback.textContent = "";
+  goalFeedback.hidden = true;
+  if (hidePersonalNote) {
+    personalNote.hidden = true;
+  }
+}
+function rowMatchesIdentity(row, target) {
+  const targetNameLower = target.nama.toLowerCase();
+  return row.some((cell) => {
+    if (cell === null || cell === void 0) return false;
+    const text = String(cell).trim();
+    return text === target.nrp || text.toLowerCase() === targetNameLower;
+  });
+}
+function rowMatchesScore(row, target) {
+  if (!Number.isFinite(target.nilaiAkhir)) return false;
+  return row.some((cell) => {
+    if (cell === null || cell === void 0 || cell === "") return false;
+    const num = Number(cell);
+    return Number.isFinite(num) && Math.abs(num - target.nilaiAkhir) <= 0.5;
+  });
+}
+function rowMatchesExplanation(row, target) {
+  if (!target.penjelasan) return false;
+  return row.some((cell) => {
+    if (cell === null || cell === void 0) return false;
+    return String(cell).trim() === target.penjelasan;
+  });
+}
+function evaluateQueryGoal(results) {
+  if (!studentTarget || results.length === 0) {
+    resetGoalUi(false);
+    return;
+  }
+  const last = results[results.length - 1];
+  if (last.values.length === 0) {
+    resetGoalUi(false);
+    return;
+  }
+  const studentRow = last.values.find((row) => rowMatchesIdentity(row, studentTarget));
+  const checkRow = studentRow ?? (last.values.length === 1 ? last.values[0] : null);
+  const hasIdentity = Boolean(studentRow);
+  const hasScore = checkRow ? rowMatchesScore(checkRow, studentTarget) : false;
+  const hasExplanation = checkRow ? rowMatchesExplanation(checkRow, studentTarget) : false;
+  const hasSingleRow = last.values.length === 1 && (hasIdentity || hasExplanation);
+  goalIdentityPill.classList.toggle("is-done", hasIdentity);
+  goalScorePill.classList.toggle("is-done", hasScore);
+  goalExplanationPill.classList.toggle("is-done", hasExplanation);
+  goalSingleRowPill.classList.toggle("is-done", hasSingleRow);
+  const doneCount = [
+    hasIdentity,
+    hasScore,
+    hasExplanation,
+    hasSingleRow
+  ].filter(Boolean).length;
+  if (doneCount === 4) {
+    goalFeedback.textContent = "";
+    goalFeedback.hidden = true;
+    personalNote.hidden = false;
+    return;
+  }
+  if (doneCount >= 1) {
+    let hintMsg = "";
+    if (!hasSingleRow && last.values.length > 1) {
+      hintMsg = "Masih tampil lebih dari 1 baris. Kita butuh datamu sendiri! Bisa lihat HINT.";
+    } else if (!hasIdentity) {
+      hintMsg = "Kolom identitas (NRP atau nama) belum ikut ditampilkan. Bisa lihat HINT.";
+    } else if (!hasScore) {
+      hintMsg = "Nilai akhir hasil perhitungan belum ditampilkan atau perhitungannya belum sesuai. Bisa lihat HINT.";
+    } else if (!hasExplanation) {
+      hintMsg = "Kolom penjelasan dari tabel evaluasi belum ikut ditampilkan. Bisa lihat HINT.";
+    }
+    goalFeedback.textContent = hintMsg;
+    goalFeedback.hidden = hintMsg === "";
+  } else {
+    goalFeedback.textContent = "";
+    goalFeedback.hidden = true;
+  }
+}
+async function initDatabase(schemaSql, studentDml, nrp, resetPdm = true) {
   const SQL = await getSqlJs();
   if (activeDb) {
     activeDb.close();
@@ -919,6 +1036,7 @@ async function initDatabase(schemaSql, studentDml, resetPdm = true) {
   db.run(schemaSql);
   db.run(studentDml);
   activeDb = db;
+  studentTarget = computeStudentTarget(db, nrp);
   pdmViewer.renderFromDb(db, resetPdm);
 }
 function renderResults(results, elapsedMs) {
@@ -978,6 +1096,7 @@ function runQuery() {
     const results = activeDb.exec(query);
     const elapsed = performance.now() - start;
     renderResults(results, elapsed);
+    evaluateQueryGoal(results);
     if (/\b(CREATE|ALTER|DROP)\s+TABLE\b/i.test(query)) {
       pdmViewer.renderFromDb(activeDb, false);
     }
@@ -1004,7 +1123,10 @@ function lockWorkspace() {
   }
   cachedSchemaSql = null;
   cachedStudentDml = null;
+  activeNrp = null;
+  studentTarget = null;
   unlockedHintStep = 0;
+  resetGoalUi(true);
   if (hintDialog.open) {
     hintDialog.close();
   }
@@ -1024,6 +1146,10 @@ loginForm.addEventListener("submit", async (event) => {
   const token = tokenInput.value.trim();
   if (!nrp || !token) {
     showLoginError("NRP dan token wajib diisi.");
+    return;
+  }
+  if (!globalThis.crypto?.subtle) {
+    showLoginError("WebCrypto tidak aktif di alamat ini. Buka melalui HTTPS atau http://localhost:8000.");
     return;
   }
   setLoading(true);
@@ -1055,8 +1181,10 @@ loginForm.addEventListener("submit", async (event) => {
     }
     cachedSchemaSql = schemaSql;
     cachedStudentDml = studentDml;
+    activeNrp = nrp;
+    resetGoalUi(true);
     try {
-      await initDatabase(schemaSql, studentDml, true);
+      await initDatabase(schemaSql, studentDml, nrp, true);
     } catch (dbErr) {
       console.error("Gagal menginisialisasi SQLite:", dbErr);
       throw new Error("DB_INIT_FAILED");
@@ -1106,11 +1234,15 @@ clearBtn.addEventListener("click", () => {
   sqlInput.focus();
 });
 resetDbBtn.addEventListener("click", async () => {
-  if (!cachedSchemaSql || !cachedStudentDml) return;
-  await initDatabase(cachedSchemaSql, cachedStudentDml, true);
+  if (!cachedSchemaSql || !cachedStudentDml || !activeNrp) return;
+  await initDatabase(cachedSchemaSql, cachedStudentDml, activeNrp, true);
+  resetGoalUi(true);
   resultContainer.replaceChildren();
   queryStatus.textContent = "Database dikembalikan ke kondisi awal.";
   queryStatus.className = "status-info";
+});
+personalNoteCloseBtn.addEventListener("click", () => {
+  personalNote.hidden = true;
 });
 togglePdmBtn.addEventListener("click", () => {
   const willHide = !pdmPanel.hidden;

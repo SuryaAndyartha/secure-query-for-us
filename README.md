@@ -2,6 +2,13 @@
 
 Web statis terenkripsi untuk mengecek nilai Praktikum 3 Sistem Basis Data (SBD A) secara mandiri menggunakan query SQL di browser. Setiap mahasiswa hanya dapat mendekripsi dan men-query nilainya sendiri menggunakan NRP dan token pribadi, tanpa memerlukan server/backend.
 
+## Uji Coba (Akun Dummy)
+
+Untuk mencoba langsung di web tanpa nilai asli, gunakan akun dummy berikut:
+
+- **NRP:** `5025271001`
+- **Token:** `DTZCW-2X98W`
+
 ## Arsitektur Singkat
 
 ```text

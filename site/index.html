@@ -106,11 +106,55 @@ ORDER BY name;</textarea>
             <span class="panel-title">Hasil</span>
             <span id="query-status" aria-live="polite"></span>
           </div>
+
+          <div id="goal-bar" class="goal-bar">
+            <span class="goal-label">Target:</span>
+            <span id="goal-identity" class="goal-pill">Identitas</span>
+            <span id="goal-score" class="goal-pill">Nilai Akhir</span>
+            <span id="goal-explanation" class="goal-pill">Penjelasan</span>
+            <span id="goal-single-row" class="goal-pill">Tepat 1 Baris</span>
+          </div>
+          <div id="goal-feedback" class="goal-feedback" hidden></div>
+
           <div id="result-container" class="result-body"></div>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Popup Pesan Personal (muncul menonjol di atas-tengah tanpa menutupi tabel nilai di bawah) -->
+  <aside id="personal-note" class="personal-note" role="status" aria-live="polite" hidden>
+    <div class="personal-note-header">
+      <h2 class="personal-note-title">Yey! Query-nya berhasil.</h2>
+      <button id="personal-note-close" type="button" class="btn-note-close" title="Tutup">×</button>
+    </div>
+
+    <div class="personal-note-body">
+      <p>
+        Selamat ya udah menamatkan semester pertama, semoga bisa mendapatkan pengalaman yang seru.
+      </p>
+      <p>
+        Kalau ke depannya butuh bantuan atau ada kendala selama kuliah, chat aku aja gapapa, kalian tau nomorku!
+      </p>
+    </div>
+
+    <div class="personal-note-ig">
+      <a
+        href="https://instagram.com/mansurya.a"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-ig"
+      >
+        <svg class="ig-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5" ry="5" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" />
+        </svg>
+        <span>Follow IG</span>
+      </a>
+      <span class="ig-caption">Follow pls i ned subscriber</span>
+    </div>
+  </aside>
 
   <!-- Dialog Hint -->
   <dialog id="hint-dialog" class="hint-dialog">
