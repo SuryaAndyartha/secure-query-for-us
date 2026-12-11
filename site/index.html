@@ -7,89 +7,108 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com; img-src 'self'; base-uri 'self'; form-action 'none';"
   />
-  <title>Cek Nilai Praktikum 3 — SBD A</title>
+  <title>Nilai Praktikum 3 — SBD A</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="container">
-    <header>
-      <h1>Cek Nilai Praktikum 3 — SBD A</h1>
-      <p>Masukkan NRP dan token pribadimu untuk membuka database nilai terenkripsi, lalu jalankan query SQL.</p>
-    </header>
+  <!-- Halaman Login (kartu terpusat) -->
+  <main id="login-section" class="login-shell">
+    <div class="login-card">
+      <header class="login-header">
+        <h1>Nilai Praktikum 3</h1>
+        <p>Sistem Basis Data A</p>
+      </header>
 
-    <!-- Tahap 1: Form Login NRP + Token -->
-    <section id="login-section" class="card">
       <form id="login-form" autocomplete="off">
         <div class="form-group">
           <label for="nrp-input">NRP</label>
           <input
             id="nrp-input"
             type="text"
-            placeholder="contoh: 5025231001"
+            placeholder="5025231001"
             required
           />
         </div>
 
         <div class="form-group">
-          <label for="token-input">Token Pribadi</label>
+          <label for="token-input">Token</label>
           <input
             id="token-input"
             type="text"
-            placeholder="contoh: K7QM8-2XDPA"
+            placeholder="K7QM8-2XDPA"
             required
           />
         </div>
 
-        <button id="login-btn" type="submit" class="btn-primary">
-          Buka Database Nilai
+        <button id="login-btn" type="submit" class="btn-primary btn-block">
+          Buka
         </button>
 
         <div id="login-error" class="error-box" role="alert" hidden></div>
       </form>
+    </div>
+  </main>
 
-      <p class="privacy-note">
-        Semua proses dekripsi dan eksekusi SQL berjalan sepenuhnya di browser-mu (tanpa server).
-      </p>
-    </section>
-
-    <!-- Tahap 2: Workspace SQL -->
-    <section id="workspace-section" class="card" hidden>
-      <div class="workspace-header">
-        <div>
-          <span class="badge">Database Terbuka</span>
-        </div>
+  <!-- Halaman Workspace SQL (Split View) -->
+  <section id="workspace-section" class="workspace-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Nilai Praktikum 3</h1>
+        <span class="topbar-sub">SBD A</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-pdm-btn" type="button" class="btn-ghost">
+          Sembunyikan PDM
+        </button>
+        <button id="reset-db-btn" type="button" class="btn-ghost">
+          Reset DB
+        </button>
         <button id="logout-btn" type="button" class="btn-secondary">
-          Kunci / Ganti Akun
+          Keluar
         </button>
       </div>
+    </header>
 
-      <details>
-        <summary>Lihat Daftar Tabel &amp; Kolom</summary>
-        <ul class="schema-list">
-          <li><strong>mahasiswa</strong>(nrp, nama, kelas)</li>
-          <li><strong>asdos</strong>(id_asdos, kode_asdos, nama_asdos)</li>
-          <li><strong>soal</strong>(id_soal, nomor, tipe, bobot)</li>
-          <li><strong>penilaian</strong>(id_penilaian, nrp, id_soal, skor)</li>
-          <li><strong>evaluasi</strong>(id_evaluasi, nrp, id_asdos, penjelasan)</li>
-        </ul>
-      </details>
+    <div id="workspace-grid" class="workspace-grid">
+      <!-- Kolom Kiri: PDM Interaktif -->
+      <aside id="pdm-panel" class="panel pdm-panel">
+        <div class="panel-header">
+          <span class="panel-title">Physical Data Model</span>
+          <div class="pdm-controls">
+            <button id="pdm-zoom-out" type="button" class="btn-icon" title="Perkecil">−</button>
+            <button id="pdm-zoom-in" type="button" class="btn-icon" title="Perbesar">+</button>
+            <button id="pdm-zoom-reset" type="button" class="btn-icon-text" title="Reset posisi">Reset</button>
+          </div>
+        </div>
+        <div id="pdm-canvas" class="pdm-canvas"></div>
+      </aside>
 
-      <label for="sql-input">Editor SQL (SQLite)</label>
-      <textarea id="sql-input" spellcheck="false">SELECT name AS nama_tabel
+      <!-- Kolom Kanan: Editor SQL & Hasil -->
+      <div class="sql-column">
+        <div class="panel editor-panel">
+          <div class="panel-header">
+            <label for="sql-input" class="panel-title">Query SQL</label>
+            <div class="editor-actions">
+              <button id="clear-btn" type="button" class="btn-ghost">Bersihkan</button>
+              <button id="run-btn" type="button" class="btn-primary">Jalankan</button>
+            </div>
+          </div>
+          <textarea id="sql-input" spellcheck="false">SELECT name AS nama_tabel
 FROM sqlite_master
 WHERE type = 'table'
 ORDER BY name;</textarea>
+        </div>
 
-      <div class="toolbar">
-        <button id="run-btn" type="button" class="btn-primary">Jalankan Query</button>
-        <button id="clear-btn" type="button" class="btn-secondary">Bersihkan</button>
-        <span class="shortcut-hint">Pintasan: Ctrl/Cmd + Enter</span>
+        <div class="panel result-panel">
+          <div class="panel-header">
+            <span class="panel-title">Hasil</span>
+            <span id="query-status" aria-live="polite"></span>
+          </div>
+          <div id="result-container" class="result-body"></div>
+        </div>
       </div>
-
-      <div id="query-status" aria-live="polite"></div>
-      <div id="result-container"></div>
-    </section>
-  </main>
+    </div>
+  </section>
 
   <script
     src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"

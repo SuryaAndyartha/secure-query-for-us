@@ -1,16 +1,5 @@
 import { decrypt, fileId } from "../generator/crypto.ts";
-
-// Deklarasi tipe minimal untuk sql.js yang dimuat lewat <script> di index.html
-interface SqlJsQueryResult {
-  columns: string[];
-  values: unknown[][];
-}
-
-interface SqlJsDatabase {
-  run(sql: string): SqlJsDatabase;
-  exec(sql: string): SqlJsQueryResult[];
-  close(): void;
-}
+import { PdmViewer, type SqlJsDatabase, type SqlJsQueryResult } from "./pdm.ts";
 
 interface SqlJsStatic {
   Database: new () => SqlJsDatabase;
@@ -23,11 +12,15 @@ declare global {
 }
 
 const SQL_JS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/";
-const GENERIC_AUTH_ERROR = "NRP atau token salah. Periksa kembali masukanmu.";
+const GENERIC_AUTH_ERROR = "NRP atau token salah.";
 
 // Elemen DOM
 const loginSection = document.getElementById("login-section") as HTMLElement;
 const workspaceSection = document.getElementById("workspace-section") as HTMLElement;
+const workspaceGrid = document.getElementById("workspace-grid") as HTMLElement;
+const pdmPanel = document.getElementById("pdm-panel") as HTMLElement;
+const pdmCanvas = document.getElementById("pdm-canvas") as HTMLElement;
+
 const loginForm = document.getElementById("login-form") as HTMLFormElement;
 const nrpInput = document.getElementById("nrp-input") as HTMLInputElement;
 const tokenInput = document.getElementById("token-input") as HTMLInputElement;
@@ -37,12 +30,37 @@ const loginError = document.getElementById("login-error") as HTMLElement;
 const sqlInput = document.getElementById("sql-input") as HTMLTextAreaElement;
 const runBtn = document.getElementById("run-btn") as HTMLButtonElement;
 const clearBtn = document.getElementById("clear-btn") as HTMLButtonElement;
+const resetDbBtn = document.getElementById("reset-db-btn") as HTMLButtonElement;
+const togglePdmBtn = document.getElementById("toggle-pdm-btn") as HTMLButtonElement;
 const logoutBtn = document.getElementById("logout-btn") as HTMLButtonElement;
+const zoomInBtn = document.getElementById("pdm-zoom-in") as HTMLButtonElement;
+const zoomOutBtn = document.getElementById("pdm-zoom-out") as HTMLButtonElement;
+const zoomResetBtn = document.getElementById("pdm-zoom-reset") as HTMLButtonElement;
+
 const queryStatus = document.getElementById("query-status") as HTMLElement;
 const resultContainer = document.getElementById("result-container") as HTMLElement;
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 let activeDb: SqlJsDatabase | null = null;
+let cachedSchemaSql: string | null = null;
+let cachedStudentDml: string | null = null;
+
+function insertIntoSqlEditor(snippet: string): void {
+  const start = sqlInput.selectionStart ?? sqlInput.value.length;
+  const end = sqlInput.selectionEnd ?? sqlInput.value.length;
+  const before = sqlInput.value.slice(0, start);
+  const after = sqlInput.value.slice(end);
+
+  const needsLeadingSpace = before.length > 0 && !/[\s,(]$/.test(before);
+  const insertion = (needsLeadingSpace ? " " : "") + snippet;
+
+  sqlInput.value = before + insertion + after;
+  const nextCursor = start + insertion.length;
+  sqlInput.focus();
+  sqlInput.setSelectionRange(nextCursor, nextCursor);
+}
+
+const pdmViewer = new PdmViewer(pdmCanvas, insertIntoSqlEditor);
 
 function getSqlJs(): Promise<SqlJsStatic> {
   if (!sqlPromise) {
@@ -70,18 +88,29 @@ function setLoading(loading: boolean): void {
   loginBtn.disabled = loading;
   nrpInput.disabled = loading;
   tokenInput.disabled = loading;
-  loginBtn.textContent = loading ? "Mendekripsi data..." : "Buka Database Nilai";
+  loginBtn.textContent = loading ? "Membuka..." : "Buka";
+}
+
+async function initDatabase(schemaSql: string, studentDml: string, resetPdm = true): Promise<void> {
+  const SQL = await getSqlJs();
+  if (activeDb) {
+    activeDb.close();
+  }
+  const db = new SQL.Database();
+  db.run(schemaSql);
+  db.run(studentDml);
+  activeDb = db;
+  pdmViewer.renderFromDb(db, resetPdm);
 }
 
 /**
- * Merender hasil query SQL menjadi tabel HTML secara aman (memakai textContent,
- * bukan innerHTML, untuk mencegah XSS).
+ * Merender hasil query SQL menjadi tabel HTML secara aman (memakai textContent).
  */
 function renderResults(results: SqlJsQueryResult[], elapsedMs: number): void {
   resultContainer.replaceChildren();
 
   if (results.length === 0) {
-    queryStatus.textContent = `Query berhasil dijalankan tanpa baris hasil (${elapsedMs.toFixed(1)} ms).`;
+    queryStatus.textContent = `Berhasil (${elapsedMs.toFixed(1)} ms).`;
     queryStatus.className = "status-info";
     return;
   }
@@ -126,7 +155,7 @@ function renderResults(results: SqlJsQueryResult[], elapsedMs: number): void {
     resultContainer.appendChild(wrapper);
   }
 
-  queryStatus.textContent = `${totalRows} baris ditampilkan (${elapsedMs.toFixed(1)} ms).`;
+  queryStatus.textContent = `${totalRows} baris (${elapsedMs.toFixed(1)} ms).`;
   queryStatus.className = "status-ok";
 }
 
@@ -135,8 +164,8 @@ function runQuery(): void {
 
   const query = sqlInput.value.trim();
   if (!query) {
-    queryStatus.textContent = "Tulis query SQL terlebih dahulu.";
-    queryStatus.className = "status-info";
+    queryStatus.textContent = "";
+    queryStatus.className = "";
     return;
   }
 
@@ -145,6 +174,11 @@ function runQuery(): void {
     const results = activeDb.exec(query);
     const elapsed = performance.now() - start;
     renderResults(results, elapsed);
+
+    // Jika query mengubah skema (CREATE/ALTER/DROP), perbarui PDM otomatis
+    if (/\b(CREATE|ALTER|DROP)\s+TABLE\b/i.test(query)) {
+      pdmViewer.renderFromDb(activeDb, false);
+    }
   } catch (err) {
     resultContainer.replaceChildren();
     const message = err instanceof Error ? err.message : String(err);
@@ -158,6 +192,9 @@ function lockWorkspace(): void {
     activeDb.close();
     activeDb = null;
   }
+  cachedSchemaSql = null;
+  cachedStudentDml = null;
+  pdmViewer.clear();
   resultContainer.replaceChildren();
   queryStatus.textContent = "";
   queryStatus.className = "";
@@ -181,10 +218,8 @@ loginForm.addEventListener("submit", async (event: Event) => {
 
   setLoading(true);
   try {
-    // 1. Hitung nama file terenkripsi dari kombinasi NRP + token
     const id = await fileId(nrp, token);
 
-    // 2. Unduh file .bin dan schema.sql secara paralel
     const [binResp, schemaResp] = await Promise.all([
       fetch(`data/${id}.bin`, { cache: "no-store" }),
       fetch("schema.sql", { cache: "no-store" }),
@@ -202,7 +237,6 @@ loginForm.addEventListener("submit", async (event: Event) => {
       schemaResp.text(),
     ]);
 
-    // 3. Dekripsi file .bin di browser (PBKDF2 600k iterasi + AES-256-GCM)
     let studentDml: string;
     try {
       studentDml = await decrypt(new Uint8Array(binBuffer), nrp, token);
@@ -210,28 +244,19 @@ loginForm.addEventListener("submit", async (event: Event) => {
       throw new Error("AUTH_FAILED");
     }
 
-    // 4. Muat SQLite (sql.js) dan masukkan schema.sql + DML milik mahasiswa
-    const SQL = await getSqlJs();
-    if (activeDb) {
-      activeDb.close();
-    }
-    const db = new SQL.Database();
-    db.run(schemaSql);
-    db.run(studentDml);
-    activeDb = db;
+    cachedSchemaSql = schemaSql;
+    cachedStudentDml = studentDml;
 
-    // 5. Pindah ke tampilan editor SQL
+    await initDatabase(schemaSql, studentDml, true);
+
     loginSection.hidden = true;
     workspaceSection.hidden = false;
     runQuery();
     sqlInput.focus();
   } catch (err) {
     if (err instanceof Error && err.message === "SCHEMA_FAILED") {
-      showLoginError("Gagal memuat skema database. Coba muat ulang halaman.");
-    } else if (err instanceof Error && err.message === "AUTH_FAILED") {
-      showLoginError(GENERIC_AUTH_ERROR);
+      showLoginError("Gagal memuat skema database.");
     } else {
-      // Tetap tampilkan pesan umum jika terjadi kegagalan dekripsi/jaringan tak terduga
       showLoginError(GENERIC_AUTH_ERROR);
     }
   } finally {
@@ -249,9 +274,27 @@ clearBtn.addEventListener("click", () => {
   sqlInput.focus();
 });
 
+resetDbBtn.addEventListener("click", async () => {
+  if (!cachedSchemaSql || !cachedStudentDml) return;
+  await initDatabase(cachedSchemaSql, cachedStudentDml, true);
+  resultContainer.replaceChildren();
+  queryStatus.textContent = "Database dikembalikan ke kondisi awal.";
+  queryStatus.className = "status-info";
+});
+
+togglePdmBtn.addEventListener("click", () => {
+  const willHide = !pdmPanel.hidden;
+  pdmPanel.hidden = willHide;
+  workspaceGrid.classList.toggle("pdm-hidden", willHide);
+  togglePdmBtn.textContent = willHide ? "Tampilkan PDM" : "Sembunyikan PDM";
+});
+
+zoomInBtn.addEventListener("click", () => pdmViewer.zoomBy(1.15));
+zoomOutBtn.addEventListener("click", () => pdmViewer.zoomBy(0.87));
+zoomResetBtn.addEventListener("click", () => pdmViewer.resetView());
+
 logoutBtn.addEventListener("click", lockWorkspace);
 
-// Pintasan Ctrl+Enter atau Cmd+Enter untuk menjalankan query
 sqlInput.addEventListener("keydown", (event: KeyboardEvent) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
